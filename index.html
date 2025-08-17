@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Azoz Mafia - النسخة الأولية</title>
+<style>
+  body{margin:0;font-family:"Segoe UI",sans-serif;background:#0a0a0a;color:#fff;text-align:center;direction:rtl}
+  header{padding:20px;background:#111;color:#ffd700;font-size:28px;font-weight:bold}
+  .roles-preview{display:flex;justify-content:center;align-items:center;gap:40px;margin:40px 0}
+  .roles-preview img{width:120px;height:auto;filter:drop-shadow(0 0 6px #000)}
+  .card{background:#1a1a1a;border-radius:12px;padding:20px;margin:20px;display:inline-block;min-width:280px}
+  button{background:#ffd700;color:#000;padding:10px 20px;border:0;border-radius:8px;cursor:pointer;font-size:16px;font-weight:bold;margin:8px}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .hidden{display:none}
+  #revealCard{margin-top:30px;padding:20px;background:#111;border-radius:12px;display:none;animation:slideUp .6s ease-out}
+  #revealCard img{width:140px;margin:10px auto;display:block}
+  @keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-5px)}100%{transform:translateX(0)}}
+  .shake{animation:shake 0.6s infinite}
+</style>
+</head>
+<body>
+<header>Azoz مافيا</header>
+
+<section id="intro" class="card">
+  <h2>الأدوار</h2>
+  <div class="roles-preview">
+    <div><img src="mafia.png" alt="مافيا"><div>مافيا</div></div>
+    <div><img src="detective.png" alt="محقق"><div>محقق</div></div>
+    <div><img src="doctor.png" alt="طبيب"><div>طبيب</div></div>
+  </div>
+  <button id="startBtn">ابدأ</button>
+</section>
+
+<section id="setup" class="card hidden">
+  <h2>عدد اللاعبين</h2>
+  <div style="font-size:20px">
+    <button id="minus">-</button>
+    <span id="count">3</span>
+    <button id="plus">+</button>
+  </div>
+  <div id="namesArea"></div>
+  <button id="nextBtn">التالي</button>
+</section>
+
+<section id="reveal" class="card hidden">
+  <h2 id="turnText">مرر الجوال إلى اللاعب</h2>
+  <button id="showRole">أظهر الدور</button>
+  <div id="revealCard"></div>
+  <button id="nextPlayer" class="hidden">التالي</button>
+</section>
+
+<script>
+const startBtn=document.getElementById('startBtn');
+const setup=document.getElementById('setup');
+const intro=document.getElementById('intro');
+const plus=document.getElementById('plus');
+const minus=document.getElementById('minus');
+const count=document.getElementById('count');
+const namesArea=document.getElementById('namesArea');
+const nextBtn=document.getElementById('nextBtn');
+const reveal=document.getElementById('reveal');
+const turnText=document.getElementById('turnText');
+const showRole=document.getElementById('showRole');
+const revealCard=document.getElementById('revealCard');
+const nextPlayer=document.getElementById('nextPlayer');
+
+let num=3;
+let players=[];
+let roles=[];
+let current=0;
+
+startBtn.onclick=()=>{intro.classList.add('hidden');setup.classList.remove('hidden');renderNames()};
+plus.onclick=()=>{if(num<12){num++;count.textContent=num;renderNames()}};
+minus.onclick=()=>{if(num>3){num--;count.textContent=num;renderNames()}};
+
+function renderNames(){
+  namesArea.innerHTML='';
+  for(let i=0;i<num;i++){
+    const inp=document.createElement('input');
+    inp.placeholder='اللاعب '+(i+1);
+    inp.style.cssText="margin:5px;padding:5px;width:80%;border-radius:6px;border:1px solid #333;background:#000;color:#fff";
+    namesArea.appendChild(inp);
+  }
+}
+
+nextBtn.onclick=()=>{
+  const inps=namesArea.querySelectorAll('input');
+  players=[...inps].map(i=>i.value||i.placeholder);
+  // assign roles simple
+  roles=[];
+  let mafiaCount= num>8?3:(num>6?2:1);
+  roles.push('طبيب','محقق');
+  for(let i=0;i<mafiaCount;i++) roles.push('مافيا');
+  while(roles.length<num) roles.push('مواطن');
+  // shuffle
+  roles.sort(()=>Math.random()-0.5);
+  setup.classList.add('hidden');
+  reveal.classList.remove('hidden');
+  current=0;
+  prepareTurn();
+};
+
+function prepareTurn(){
+  revealCard.style.display='none';
+  nextPlayer.classList.add('hidden');
+  turnText.textContent='مرر الجوال إلى '+players[current];
+}
+
+showRole.onclick=()=>{
+  let role=roles[current];
+  revealCard.innerHTML='';
+  let img=document.createElement('img');
+  let text=document.createElement('div');
+  text.style.marginTop='10px';
+  text.style.fontSize='20px';
+  if(role==='مافيا'){img.src='mafia.png';img.classList.add('shake');text.textContent='مافيا: مهمتك تقتل اللاعبين الآخرين';}
+  if(role==='طبيب'){img.src='doctor.png';text.textContent='طبيب: تقدر تحمي لاعب من القتل';}
+  if(role==='محقق'){img.src='detective.png';text.textContent='محقق: تقدر تحقق عن لاعب لتعرف إذا كان مافيا';}
+  if(role==='مواطن'){text.textContent='مواطن: ما عندك قدرات خاصة بس تساعد في التصويت';}
+  revealCard.appendChild(img);revealCard.appendChild(text);
+  revealCard.style.display='block';
+  nextPlayer.classList.remove('hidden');
+};
+
+nextPlayer.onclick=()=>{
+  current++;
+  if(current>=players.length){alert('انتهى توزيع الأدوار (نسخة أولية)');location.reload();}
+  else prepareTurn();
+};
+</script>
+</body>
+</html>
